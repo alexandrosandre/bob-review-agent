@@ -30,4 +30,4 @@ The description of the system earns its place and is also the riskiest text here
 
 ## To run them for real
 
-Replace what is marked `TODO`: the models in `bob/review.py`, their prices in `bob/foundry.py`, the folders to leave out of the diff in `bob/repo_view.py`, and the two parts of the prompt. Then set `AZURE_API_KEY`, `AZURE_OPENAI_BASE_URL` and `GITHUB_REPOSITORY`, and start with `--dry-run` ([Trying him by hand](../README.md#trying-him-by-hand)).
+Replace what is marked `TODO`: the models in `bob/review.py`, their prices in `bob/foundry.py`, the folders to leave out of the diff in `bob/repo_view.py`, and the two parts of the prompt. Then set `AZURE_API_KEY`, `AZURE_OPENAI_BASE_URL` and `GITHUB_REPOSITORY`, and start with `--dry-run` ([Trying Bob by hand](../README.md#trying-bob-by-hand)).
