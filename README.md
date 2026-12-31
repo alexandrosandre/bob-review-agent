@@ -6,7 +6,7 @@ Bob reviews pull requests on GitHub, for defects and for security. When the codi
 
 Bob is written for repositories where coding agents write much of the code, and for a review that has to hold up even where no person reads a given line. There the review is a real check, and what Bob writes goes to the author's coding agent, which verifies it against the code before fixing it.
 
-That coding agent can be [Alice](https://github.com/alexandrosandre/alice-issue-agent), who turns issues into pull requests, or any other, or a person. **Bob is independent of all of them**: a separate agent, with an account, models and a prompt of its own. Bob shares no session and no memory with the author, sees only the repository and the pull request, and works the same without Alice installed.
+The author can be [Alice](https://github.com/alexandrosandre/alice-issue-agent), who turns issues into pull requests, another coding agent, or a person. **Bob is independent of all of them**: a separate agent, with its own prompt, its own choice of models and, with the GitHub App, its own account. Bob shares no session and no memory with the author, sees only the repository and the pull request, and works the same without Alice installed.
 
 This repository holds the whole system: the reviewer (Python, standard library only), the prompts, the GitHub Actions workflow that runs Bob, the tests and a design summary. The models are deployments on Azure AI Foundry. It runs in production on a private monorepo; this copy is generalized, with company specifics replaced by placeholders. **Read it and adapt it; it is not meant to run as is.**
 
@@ -46,7 +46,7 @@ flowchart TB
     G[Reopens the session that<br/>read the whole change] --> H[One pass over<br/>what changed] --> I[Posts only<br/>what is new]
   end
   later -. new findings .-> F
-  F -- all settled --> J([A person merges]):::merged
+  F -- all settled --> J([A person gives<br/>the go to merge]):::merged
   classDef person fill:#241E18,stroke:#241E18,color:#F3ECDC
   classDef merged fill:#F3ECDC,stroke:#A3262A,stroke-width:2px,color:#241E18
   style first fill:#F3ECDC,stroke:#CDBE9F
@@ -94,13 +94,13 @@ Each of these was measured, or learned the hard way, on real pull requests. [`do
 | Pushes a fix | Reviews the fix, and says when it is wrong or incomplete |
 | Rewrites the description | Reads the new one on the next push |
 
-The coding agent is whoever works the pull request: Alice does all of the left column by herself, and a developer's own agent, or the developer, can do the same. The merge stays yours, and so does the last word on any finding.
+The coding agent is whoever works the pull request. Alice does the left column herself, and leaves open what she is not sure of until you approve; a developer's own agent, or the developer, can do the same. The go to merge stays yours, and so does the last word on any finding.
 
 Bob never resolves a thread, approves, requests changes or replies. With a ruleset that requires resolved threads, each finding on a line holds the merge until it is fixed or dismissed, by the agent that works the pull request or by you. A finding on the conversation, one that no changed line could take, has no thread and holds nothing: read those too.
 
 **A green check is not proof of a finished review.** It is also green when some passes failed, which the summary says, and a pull request can merge before Bob's review of the last push ends unless you make the check required.
 
-Bob leaves out drafts, pull requests from forks, whose text would run beside your keys, and Dependabot's.
+A pull request opened ready, not as a draft, is reviewed at once. Bob leaves out drafts, pull requests from forks, whose text would run beside your keys, and Dependabot's.
 
 ## Configuration
 

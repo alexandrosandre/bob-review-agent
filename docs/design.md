@@ -14,7 +14,7 @@ Five requirements shape the rest:
 - **Bob directs nobody's attention.** What Bob posts notifies no account and loads nothing.
 - **Agents act on what Bob writes as on anyone's review**, with no instruction written for Bob.
 - **A clean way forward or back.** Bob started where nobody depended on the reviews (D11), and can be iterated, hidden again or removed.
-- **Independent of whoever wrote the change.** The author can be [Alice](https://github.com/alexandrosandre/alice-issue-agent), another coding agent or a person. Bob shares no session, memory or account with any of them and needs none of them installed: all that passes between them is the pull request and the comments on it.
+- **Independent of whoever wrote the change.** The author can be [Alice](https://github.com/alexandrosandre/alice-issue-agent), another coding agent or a person. Bob shares no session or memory with any of them, nor an account once the GitHub App is set up (D13), and needs none of them installed: all that passes between them is the pull request and the comments on it.
 
 ## Shape
 

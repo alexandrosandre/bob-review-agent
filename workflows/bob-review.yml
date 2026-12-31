@@ -82,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BOB_POST_TOKEN: ${{ steps.bob-app.outputs.token }}
-          # The account Bob's earlier comments are read back from: any other bot's do not count.
+          # The account Bob's earlier comments are read back from: no other account's count.
           BOB_LOGIN: ${{ steps.bob-app.outputs.app-slug && format('{0}[bot]', steps.bob-app.outputs.app-slug) || 'github-actions[bot]' }}
           AZURE_API_KEY: ${{ secrets.BOB_AZURE_API_KEY }}
           AZURE_OPENAI_BASE_URL: ${{ secrets.BOB_AZURE_OPENAI_BASE_URL }}
