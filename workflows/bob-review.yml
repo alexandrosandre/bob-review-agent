@@ -75,14 +75,14 @@ jobs:
       # the key by hand (`::add-mask::`, since GitHub does not mask values fetched at run time), and
       # start the reviewer without the store's credentials (`env -u`): the process that reads the
       # pull request's text holds nothing it does not need.
-      # What he writes goes to the run's summary and not to its log, where GitHub runs a line that
+      # What Bob writes goes to the run's summary and not to its log, where GitHub runs a line that
       # starts with `::` as a command.
       - name: Review the pull request
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           BOB_POST_TOKEN: ${{ steps.bob-app.outputs.token }}
-          # The account his earlier comments are read back from: any other bot's are not his.
+          # The account Bob's earlier comments are read back from: no other account's count.
           BOB_LOGIN: ${{ steps.bob-app.outputs.app-slug && format('{0}[bot]', steps.bob-app.outputs.app-slug) || 'github-actions[bot]' }}
           AZURE_API_KEY: ${{ secrets.BOB_AZURE_API_KEY }}
           AZURE_OPENAI_BASE_URL: ${{ secrets.BOB_AZURE_OPENAI_BASE_URL }}
