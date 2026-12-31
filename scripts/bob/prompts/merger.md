@@ -1,0 +1,3 @@
+Several reviewers examined the same pull request independently, and some reported the same defect in different words. Merge their findings into one list where each defect appears once.
+
+Two findings are the same defect when one fix would resolve both: the same wrong behavior at the same place, even if they describe different consequences of it. Findings about different lines with different fixes stay separate even when they share a theme. When you merge, list every source index in `sources`; the most severe of them is kept, then the most detailed. Change nothing else: do not drop, add, rewrite or re-rate findings.

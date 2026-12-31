@@ -1,0 +1,111 @@
+# Bob reviews every push of a non-draft pull request: the reviewer in scripts/bob/, which runs on
+# Azure AI Foundry models: parallel review passes that read the repository with read-only tools,
+# then one merge of the findings that report the same defect. Each finding arrives as a comment
+# of its own, on its line where the change has one, and one summary comment is rewritten on every run. The
+# threads of its findings stay open until whoever works the pull request settles them; a ruleset
+# that requires resolved threads makes each one hold the merge.
+# Its comments are posted by its own account, the GitHub App `bob-reviewer`; when its token
+# cannot be had or GitHub refuses it, the run's token posts them.
+# The design: docs/design.md.
+name: Bob review
+
+# `pull_request_target` runs this file as the repository's default branch has it, not as the pull
+# request does, so a pull request cannot change what runs with the keys below. That is safe only
+# because nothing of the pull request is checked out or run here: never add a step that does.
+# In a public repository GitHub blocks this event by default: allow it, for this file alone, in an
+# Actions event policy (workflows/README.md).
+on:
+  pull_request_target:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  bob-review:
+    # A fork's pull request is anyone's text, and this event would give it the keys. Dependabot's
+    # pull requests, dependency bumps, are left out too, whoever starts the run.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # `actions: read` is for the session the review of the previous push left: an artifact of that
+    # run, which this one downloads (scripts/bob/session_store.py).
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+
+    # A new push makes the review of the previous head worthless, and two runs would both rewrite
+    # the summary comment.
+    concurrency:
+      group: bob-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      # The reviewer's own code comes from the default branch, never from the pull request, also
+      # when the pull request targets another branch: this job holds the Azure key and a token that
+      # writes comments. The pull request's commits are fetched as git objects and only read
+      # (scripts/bob/repo_view.py); nothing of them is checked out or run.
+      - name: Checkout the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+
+      # The reviewer's own account (D13 in the design): a token of its GitHub App that may write to
+      # this repository's pull requests and nothing else, which posts the comments. Without the
+      # variable the step is skipped, and when it fails (a revoked key, the App uninstalled) the
+      # run goes on: either way the run's own token posts, as `github-actions[bot]`, and a failed
+      # step shows on the run.
+      - name: Get the token of the reviewer's own account
+        id: bob-app
+        if: vars.BOB_APP_CLIENT_ID != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOB_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOB_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      # TODO: set the two Azure secrets to a resource of its own or one your internal work shares,
+      # never production's. If they come from a secret store instead, read them in this step, mask
+      # the key by hand (`::add-mask::`, since GitHub does not mask values fetched at run time), and
+      # start the reviewer without the store's credentials (`env -u`): the process that reads the
+      # pull request's text holds nothing it does not need.
+      # What he writes goes to the run's summary and not to its log, where GitHub runs a line that
+      # starts with `::` as a command.
+      - name: Review the pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOB_POST_TOKEN: ${{ steps.bob-app.outputs.token }}
+          # The account his earlier comments are read back from: any other bot's are not his.
+          BOB_LOGIN: ${{ steps.bob-app.outputs.app-slug && format('{0}[bot]', steps.bob-app.outputs.app-slug) || 'github-actions[bot]' }}
+          AZURE_API_KEY: ${{ secrets.BOB_AZURE_API_KEY }}
+          AZURE_OPENAI_BASE_URL: ${{ secrets.BOB_AZURE_OPENAI_BASE_URL }}
+          PULL_NUMBER: ${{ github.event.pull_request.number }}
+          BOB_SESSION_DIR: ${{ runner.temp }}/bob-session
+        run: |
+          if [ -z "$AZURE_API_KEY" ] || [ -z "$AZURE_OPENAI_BASE_URL" ]; then
+            echo "::error::Set the secrets BOB_AZURE_API_KEY and BOB_AZURE_OPENAI_BASE_URL."
+            exit 1
+          fi
+          python3 scripts/bob/post_review.py --pull "$PULL_NUMBER" >> "$GITHUB_STEP_SUMMARY"
+
+      # The session of this review, for the review of the next push to continue: the conversation
+      # of the pass that read the whole pull request. It holds the pull request's text and
+      # code as that pass read them, what it answered, and its reasoning, encrypted. A run that fails or is
+      # cancelled uploads none: the next run continues from the commit last reviewed, with that
+      # review's session where it left one. When the upload itself fails the next run starts a
+      # new session, and the failure must not fail a review that has posted.
+      - name: Keep the review's session
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bob-session-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/bob-session/session.json
+          if-no-files-found: ignore
+          retention-days: 30
